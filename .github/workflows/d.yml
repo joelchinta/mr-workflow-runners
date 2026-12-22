@@ -38,4 +38,5 @@ jobs:
       - name: Execute
         env:
           TASK_CONFIG: ${{ secrets.TASK_D_CONFIG }}
+          TASK_VALUE: ${{ inputs.value || github.event.client_payload.receipt_number }}
         run: node source/runner.js d
