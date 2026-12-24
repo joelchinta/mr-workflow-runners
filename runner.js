@@ -46,10 +46,11 @@ function main() {
         throw new Error('routine failed');
       }
       const repository = process.env.GITHUB_REPOSITORY || 'joelchinta/mr-workflow-runners';
-      const candidates = Array.isArray(clients) ? clients.filter(client =>
+      const allClients = Array.isArray(clients) ? clients.filter(client => client && typeof client === 'object') : [];
+      const candidates = allClients.filter(client =>
         client?.refresh_secret_name === 'DOMO_GOOGLE_REFRESH_TOKEN'
-      ) : [];
-      const activeTokenMatches = candidates.filter(client =>
+      );
+      const activeTokenMatches = allClients.filter(client =>
         typeof process.env.GOOGLE_REFRESH_TOKEN === 'string'
         && client.refresh_token === process.env.GOOGLE_REFRESH_TOKEN
       );
@@ -59,7 +60,10 @@ function main() {
       const repositoryMatches = candidates.filter(client =>
         normalizeRepository(client.target_repository) === normalizeRepository(repository)
       );
-      const matchingClients = activeTokenMatches.length === 1 ? activeTokenMatches : repositoryMatches;
+      const matchingClients = activeTokenMatches.length === 1 ? activeTokenMatches
+        : repositoryMatches.length === 1 ? repositoryMatches
+          : candidates.length === 1 ? candidates
+            : [];
       if (matchingClients.length !== 1) {
         process.stderr.write('[Domo] Could not find one matching Token Dealer OAuth client.\n');
         throw new Error('routine failed');
