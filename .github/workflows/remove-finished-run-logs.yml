@@ -2,14 +2,6 @@ name: Remove finished run logs
 
 on:
   workflow_dispatch:
-  workflow_run:
-    workflows:
-      - MR Daily Cash Sales Notification
-      - MR Weekly Online Sales Notification
-      - MR Token Refresher
-      - MR Domo CSV Export
-      - MR Email to Notion Processor
-    types: [completed]
 
 permissions:
   actions: write
