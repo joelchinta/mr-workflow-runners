@@ -23,7 +23,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh api --paginate "repos/joelchinta/mr-workflow-runners/actions/runs?per_page=100&status=completed" --jq '.workflow_runs[].id' |
-          while IFS= read -r run_id; do
-            gh api --silent --method DELETE "repos/joelchinta/mr-workflow-runners/actions/runs/$run_id" || true
+          run_ids="$(gh api --paginate "repos/joelchinta/mr-workflow-runners/actions/runs?per_page=100&status=completed" --jq '.workflow_runs[].id' 2>/dev/null)" || exit 1
+          delete_failed=0
+          for run_id in $run_ids; do
+            if ! gh api --silent --method DELETE "repos/joelchinta/mr-workflow-runners/actions/runs/$run_id" >/dev/null 2>&1; then
+              delete_failed=1
+            fi
           done
+          exit "$delete_failed"
