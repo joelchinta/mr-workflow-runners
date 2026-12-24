@@ -37,12 +37,40 @@ function main() {
     const taskEnv = { ...process.env, ...env };
     const isDomoTask = process.env.GITHUB_WORKFLOW === 'MR Domo CSV Export'
       || process.env.GITHUB_WORKFLOW_REF?.includes('/.github/workflows/mr-domo-csv-export.yml@') === true;
-    if (isDomoTask) taskEnv.DOMO_VERBOSE_LOGS = 'true';
+    if (isDomoTask) {
+      let clients;
+      try {
+        clients = JSON.parse(process.env.GOOGLE_CLIENTS_JSON || '[]');
+      } catch {
+        process.stderr.write('[Domo] Shared Google OAuth configuration is invalid.\n');
+        throw new Error('routine failed');
+      }
+      const repository = process.env.GITHUB_REPOSITORY || 'joelchinta/mr-workflow-runners';
+      const matchingClients = Array.isArray(clients) ? clients.filter(client =>
+        client?.refresh_secret_name === 'DOMO_GOOGLE_REFRESH_TOKEN'
+        && (!client.target_repository || client.target_repository === repository)
+      ) : [];
+      if (matchingClients.length !== 1) {
+        process.stderr.write('[Domo] Could not find one matching Token Dealer OAuth client.\n');
+        throw new Error('routine failed');
+      }
+      const client = matchingClients[0];
+      if (![client.client_id, client.client_secret, client.refresh_token].every(value => typeof value === 'string' && value.length > 0)) {
+        process.stderr.write('[Domo] Matching Token Dealer OAuth client is missing required fields.\n');
+        throw new Error('routine failed');
+      }
+      taskEnv.GOOGLE_CLIENT_ID = client.client_id;
+      taskEnv.GOOGLE_CLIENT_SECRET = client.client_secret;
+      taskEnv.GOOGLE_REFRESH_TOKEN = client.refresh_token;
+      taskEnv.DOMO_VERBOSE_LOGS = 'true';
+      delete taskEnv.GOOGLE_CLIENTS_JSON;
+    }
     delete taskEnv.SOURCE_READ_TOKEN;
     delete taskEnv.TASK_CONFIG;
     const setupEnv = { ...taskEnv };
     for (const key of Object.keys(env)) delete setupEnv[key];
     delete setupEnv.GOOGLE_REFRESH_TOKEN;
+    delete setupEnv.GOOGLE_CLIENTS_JSON;
     if (typeof env.PLAYWRIGHT_BROWSERS_PATH === 'string') {
       setupEnv.PLAYWRIGHT_BROWSERS_PATH = env.PLAYWRIGHT_BROWSERS_PATH;
     }
