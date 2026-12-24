@@ -3,12 +3,12 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-function execute(command, cwd, env) {
+function execute(command, cwd, env, streamOutput = false) {
   if (!Array.isArray(command) || command.length === 0 || command.some(part => typeof part !== 'string')) {
     throw new Error('routine failed');
   }
   const [program, ...args] = command;
-  const result = spawnSync(program, args, { cwd, env, stdio: 'ignore' });
+  const result = spawnSync(program, args, { cwd, env, stdio: streamOutput ? 'inherit' : 'ignore' });
   if (result.error || result.status !== 0) throw new Error('routine failed');
 }
 
@@ -35,9 +35,15 @@ function main() {
     const source = path.join(work, 'source');
     const env = Object.fromEntries(Object.entries(config.env || {}).filter(([, value]) => typeof value === 'string'));
     const taskEnv = { ...process.env, ...env };
+    const isDomoTask = process.env.GITHUB_WORKFLOW === 'MR Domo CSV Export'
+      || process.env.GITHUB_WORKFLOW_REF?.includes('/.github/workflows/mr-domo-csv-export.yml@') === true;
+    if (isDomoTask) taskEnv.DOMO_VERBOSE_LOGS = 'true';
     delete taskEnv.SOURCE_READ_TOKEN;
     delete taskEnv.TASK_CONFIG;
-    for (const command of config.commands) execute(command, source, taskEnv);
+    for (const command of config.commands) {
+      const isDomoStart = isDomoTask && Array.isArray(command) && command[0] === 'npm' && command[1] === 'start';
+      execute(command, source, taskEnv, isDomoStart);
+    }
   } finally {
     fs.rmSync(work, { recursive: true, force: true });
   }
