@@ -40,9 +40,12 @@ function main() {
     if (isDomoTask) taskEnv.DOMO_VERBOSE_LOGS = 'true';
     delete taskEnv.SOURCE_READ_TOKEN;
     delete taskEnv.TASK_CONFIG;
+    const setupEnv = { ...taskEnv };
+    for (const key of Object.keys(env)) delete setupEnv[key];
+    delete setupEnv.GOOGLE_REFRESH_TOKEN;
     for (const command of config.commands) {
-      const isDomoStart = isDomoTask && Array.isArray(command) && command[0] === 'npm' && command[1] === 'start';
-      execute(command, source, taskEnv, isDomoStart);
+      const needsTaskSecrets = isDomoTask && Array.isArray(command) && command[0] === 'npm' && command[1] === 'start';
+      execute(command, source, needsTaskSecrets ? taskEnv : setupEnv, isDomoTask);
     }
   } finally {
     fs.rmSync(work, { recursive: true, force: true });
