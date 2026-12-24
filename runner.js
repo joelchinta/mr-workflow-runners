@@ -45,7 +45,6 @@ function main() {
 
 try {
   main();
-  process.stdout.write('Routine complete.\n');
 } catch {
   process.stderr.write('Routine failed.\n');
   process.exitCode = 1;
