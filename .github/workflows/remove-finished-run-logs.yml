@@ -22,13 +22,8 @@ jobs:
       - name: Delete completed run records
         env:
           GH_TOKEN: ${{ github.token }}
-          REPOSITORY: ${{ github.repository }}
-          CURRENT_RUN_ID: ${{ github.run_id }}
         run: |
-          gh api --paginate "repos/$REPOSITORY/actions/runs?per_page=100&status=completed" --jq '.workflow_runs[].id' |
+          gh api --paginate "repos/joelchinta/mr-workflow-runners/actions/runs?per_page=100&status=completed" --jq '.workflow_runs[].id' |
           while IFS= read -r run_id; do
-            if [ "$run_id" = "$CURRENT_RUN_ID" ]; then
-              continue
-            fi
-            gh api --silent --method DELETE "repos/$REPOSITORY/actions/runs/$run_id" || true
+            gh api --silent --method DELETE "repos/joelchinta/mr-workflow-runners/actions/runs/$run_id" || true
           done
