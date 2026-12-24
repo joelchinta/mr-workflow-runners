@@ -88,7 +88,6 @@ function main() {
       taskEnv.GOOGLE_CLIENT_SECRET = client.client_secret;
       taskEnv.GOOGLE_REFRESH_TOKEN = process.env.GOOGLE_REFRESH_TOKEN || client.refresh_token;
       taskEnv.DOMO_VERBOSE_LOGS = 'true';
-      taskEnv.DOMO_HEADFUL_CHROME = 'true';
       delete taskEnv.GOOGLE_CLIENTS_JSON;
 
       const missingEmailSettings = ['EMAIL_USER', 'EMAIL_TO'].filter(key =>
@@ -117,21 +116,25 @@ function main() {
     if (typeof env.PLAYWRIGHT_BROWSERS_PATH === 'string') {
       setupEnv.PLAYWRIGHT_BROWSERS_PATH = env.PLAYWRIGHT_BROWSERS_PATH;
     }
-    if (isDomoTask) execute(['google-chrome', '--version'], source, setupEnv, true);
     const commands = isMailCheck
       ? [['npm', 'install', '--no-audit', '--no-fund'], ['node', 'email_smoke_test.mjs']]
       : config.commands;
+    const hasConfiguredChromiumInstall = isDomoTask && commands.some(command =>
+      Array.isArray(command) && command[0] === 'npx' && command[1] === 'playwright'
+      && command[2] === 'install' && command.includes('chromium')
+    );
     for (const command of commands) {
-      const installsBundledChromium = isDomoTask && Array.isArray(command)
-        && command[0] === 'npx' && command[1] === 'playwright' && command[2] === 'install'
-        && command.includes('chromium');
-      if (installsBundledChromium) continue;
       const needsTaskSecrets = isDomoTask && Array.isArray(command) && command[0] === 'npm' && command[1] === 'start';
       const needsMailSecrets = isMailCheck && Array.isArray(command) && command[0] === 'node';
       const commandToRun = needsTaskSecrets ? ['xvfb-run', '-a', ...command] : command;
       execute(commandToRun, source, needsTaskSecrets || needsMailSecrets ? taskEnv : setupEnv, isDomoTask || needsMailSecrets);
       if (isDomoTask && needsTaskSecrets) {
         process.stderr.write('[Domo] Export and email completed successfully.\n');
+      }
+      const installsNodeDependencies = Array.isArray(command) && command[0] === 'npm'
+        && (command[1] === 'install' || command[1] === 'ci');
+      if (isDomoTask && installsNodeDependencies && !hasConfiguredChromiumInstall) {
+        execute(['npx', 'playwright', 'install', '--with-deps', 'chromium'], source, setupEnv, true);
       }
     }
   } finally {
