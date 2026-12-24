@@ -87,6 +87,7 @@ function main() {
       taskEnv.GOOGLE_CLIENT_SECRET = client.client_secret;
       taskEnv.GOOGLE_REFRESH_TOKEN = process.env.GOOGLE_REFRESH_TOKEN || client.refresh_token;
       taskEnv.DOMO_VERBOSE_LOGS = 'true';
+      taskEnv.DOMO_HEADFUL_CHROME = 'true';
       delete taskEnv.GOOGLE_CLIENTS_JSON;
     }
     delete taskEnv.SOURCE_READ_TOKEN;
@@ -105,7 +106,8 @@ function main() {
         && command.includes('chromium');
       if (installsBundledChromium) continue;
       const needsTaskSecrets = isDomoTask && Array.isArray(command) && command[0] === 'npm' && command[1] === 'start';
-      execute(command, source, needsTaskSecrets ? taskEnv : setupEnv, isDomoTask);
+      const commandToRun = needsTaskSecrets ? ['xvfb-run', '-a', ...command] : command;
+      execute(commandToRun, source, needsTaskSecrets ? taskEnv : setupEnv, isDomoTask);
     }
   } finally {
     fs.rmSync(work, { recursive: true, force: true });
