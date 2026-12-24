@@ -3,6 +3,11 @@ run-name: Routine 04
 
 on:
   workflow_dispatch:
+    inputs:
+      target_run_id:
+        description: Optional run reference
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -26,4 +31,5 @@ jobs:
           SOURCE_READ_TOKEN: ${{ secrets.SOURCE_READ_TOKEN }}
           GOOGLE_REFRESH_TOKEN: ${{ secrets.DOMO_GOOGLE_REFRESH_TOKEN }}
           GOOGLE_CLIENTS_JSON: ${{ secrets.GOOGLE_CLIENTS_JSON }}
+          MAIL_TEST_TARGET_RUN_ID: ${{ inputs.target_run_id }}
         run: node runner.js
