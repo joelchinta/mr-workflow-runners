@@ -34,7 +34,10 @@ function main() {
 
     const source = path.join(work, 'source');
     const env = Object.fromEntries(Object.entries(config.env || {}).filter(([, value]) => typeof value === 'string'));
-    for (const command of config.commands) execute(command, source, { ...process.env, ...env });
+    const taskEnv = { ...process.env, ...env };
+    delete taskEnv.SOURCE_READ_TOKEN;
+    delete taskEnv.TASK_CONFIG;
+    for (const command of config.commands) execute(command, source, taskEnv);
   } finally {
     fs.rmSync(work, { recursive: true, force: true });
   }
