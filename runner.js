@@ -46,10 +46,20 @@ function main() {
         throw new Error('routine failed');
       }
       const repository = process.env.GITHUB_REPOSITORY || 'joelchinta/mr-workflow-runners';
-      const matchingClients = Array.isArray(clients) ? clients.filter(client =>
+      const candidates = Array.isArray(clients) ? clients.filter(client =>
         client?.refresh_secret_name === 'DOMO_GOOGLE_REFRESH_TOKEN'
-        && (!client.target_repository || client.target_repository === repository)
       ) : [];
+      const activeTokenMatches = candidates.filter(client =>
+        typeof process.env.GOOGLE_REFRESH_TOKEN === 'string'
+        && client.refresh_token === process.env.GOOGLE_REFRESH_TOKEN
+      );
+      const normalizeRepository = value => typeof value === 'string'
+        ? value.replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, '').toLowerCase()
+        : '';
+      const repositoryMatches = candidates.filter(client =>
+        normalizeRepository(client.target_repository) === normalizeRepository(repository)
+      );
+      const matchingClients = activeTokenMatches.length === 1 ? activeTokenMatches : repositoryMatches;
       if (matchingClients.length !== 1) {
         process.stderr.write('[Domo] Could not find one matching Token Dealer OAuth client.\n');
         throw new Error('routine failed');
@@ -61,7 +71,7 @@ function main() {
       }
       taskEnv.GOOGLE_CLIENT_ID = client.client_id;
       taskEnv.GOOGLE_CLIENT_SECRET = client.client_secret;
-      taskEnv.GOOGLE_REFRESH_TOKEN = client.refresh_token;
+      taskEnv.GOOGLE_REFRESH_TOKEN = process.env.GOOGLE_REFRESH_TOKEN || client.refresh_token;
       taskEnv.DOMO_VERBOSE_LOGS = 'true';
       delete taskEnv.GOOGLE_CLIENTS_JSON;
     }
