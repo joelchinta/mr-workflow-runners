@@ -69,6 +69,7 @@ function main() {
           : candidates.length === 1 ? candidates
             : [];
       if (matchingClients.length !== 1) {
+        process.stderr.write(`[Domo] OAuth mapping counts: entries=${allClients.length}; active-token=${activeTokenMatches.length}; configured-client=${configuredClientMatches.length}; secret-name=${candidates.length}; runner-target=${repositoryMatches.length}.\n`);
         process.stderr.write('[Domo] Could not find one matching Token Dealer OAuth client.\n');
         throw new Error('routine failed');
       }
