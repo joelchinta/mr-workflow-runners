@@ -4,7 +4,7 @@ run-name: MR Daily Cash Sales Notification
 on:
   workflow_dispatch:
   repository_dispatch:
-    types: [f]
+    types: [mr-daily-cash-sales-notification]
 
 permissions:
   contents: read
