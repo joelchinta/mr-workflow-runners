@@ -47,21 +47,26 @@ function main() {
       }
       const repository = process.env.GITHUB_REPOSITORY || 'joelchinta/mr-workflow-runners';
       const allClients = Array.isArray(clients) ? clients.filter(client => client && typeof client === 'object') : [];
-      const candidates = allClients.filter(client =>
-        client?.refresh_secret_name === 'DOMO_GOOGLE_REFRESH_TOKEN'
-      );
-      const activeTokenMatches = allClients.filter(client =>
+      const dedupeEquivalentClients = matches => matches.filter((client, index) => matches.findIndex(other =>
+        other.client_id === client.client_id
+        && other.client_secret === client.client_secret
+        && other.refresh_token === client.refresh_token
+      ) === index);
+      const candidates = dedupeEquivalentClients(allClients.filter(client =>
+        client.refresh_secret_name === 'DOMO_GOOGLE_REFRESH_TOKEN'
+      ));
+      const activeTokenMatches = dedupeEquivalentClients(allClients.filter(client =>
         typeof process.env.GOOGLE_REFRESH_TOKEN === 'string'
         && client.refresh_token === process.env.GOOGLE_REFRESH_TOKEN
-      );
+      ));
       const normalizeRepository = value => typeof value === 'string'
         ? value.replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, '').toLowerCase()
         : '';
-      const repositoryMatches = candidates.filter(client =>
+      const repositoryMatches = dedupeEquivalentClients(candidates.filter(client =>
         normalizeRepository(client.target_repository) === normalizeRepository(repository)
-      );
+      ));
       const configuredClientMatches = typeof env.GOOGLE_CLIENT_ID === 'string'
-        ? allClients.filter(client => client.client_id === env.GOOGLE_CLIENT_ID)
+        ? dedupeEquivalentClients(allClients.filter(client => client.client_id === env.GOOGLE_CLIENT_ID))
         : [];
       const matchingClients = activeTokenMatches.length === 1 ? activeTokenMatches
         : configuredClientMatches.length === 1 ? configuredClientMatches
