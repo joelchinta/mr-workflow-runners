@@ -1,0 +1,30 @@
+name: MR Email to Notion Processor
+run-name: MR Email to Notion Processor
+
+on:
+  workflow_dispatch:
+  repository_dispatch:
+    types: [mr-email-to-notion-processor]
+
+permissions:
+  contents: read
+
+jobs:
+  runner:
+    name: MR Email to Notion Processor
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Prepare
+        uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+
+      - name: Execute
+        env:
+          TASK_CONFIG: ${{ secrets.MR_EMAIL_TO_NOTION_CONFIG }}
+          SOURCE_READ_TOKEN: ${{ secrets.SOURCE_READ_TOKEN }}
+          GMAIL_REFRESH_TOKEN: ${{ secrets.EMAIL_GMAIL_REFRESH_TOKEN }}
+        run: node runner.js
