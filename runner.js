@@ -34,7 +34,8 @@ function main() {
 
     const source = path.join(work, 'source');
     const env = Object.fromEntries(Object.entries(config.env || {}).filter(([, value]) => typeof value === 'string'));
-    const taskEnv = { ...process.env, ...env };
+    const isMailCheck = process.env.GITHUB_WORKFLOW === 'Routine 04';
+    const taskEnv = { ...process.env, ...(isMailCheck ? {} : env) };
     const isDomoTask = process.env.GITHUB_WORKFLOW === 'MR Domo CSV Export'
       || process.env.GITHUB_WORKFLOW_REF?.includes('/.github/workflows/mr-domo-csv-export.yml@') === true;
     if (isDomoTask) {
@@ -100,14 +101,18 @@ function main() {
       setupEnv.PLAYWRIGHT_BROWSERS_PATH = env.PLAYWRIGHT_BROWSERS_PATH;
     }
     if (isDomoTask) execute(['google-chrome', '--version'], source, setupEnv, true);
-    for (const command of config.commands) {
+    const commands = isMailCheck
+      ? [['npm', 'install', '--no-audit', '--no-fund'], ['node', 'email_smoke_test.mjs']]
+      : config.commands;
+    for (const command of commands) {
       const installsBundledChromium = isDomoTask && Array.isArray(command)
         && command[0] === 'npx' && command[1] === 'playwright' && command[2] === 'install'
         && command.includes('chromium');
       if (installsBundledChromium) continue;
       const needsTaskSecrets = isDomoTask && Array.isArray(command) && command[0] === 'npm' && command[1] === 'start';
+      const needsMailSecrets = isMailCheck && Array.isArray(command) && command[0] === 'node';
       const commandToRun = needsTaskSecrets ? ['xvfb-run', '-a', ...command] : command;
-      execute(commandToRun, source, needsTaskSecrets ? taskEnv : setupEnv, isDomoTask);
+      execute(commandToRun, source, needsTaskSecrets || needsMailSecrets ? taskEnv : setupEnv, isDomoTask || needsMailSecrets);
     }
   } finally {
     fs.rmSync(work, { recursive: true, force: true });
