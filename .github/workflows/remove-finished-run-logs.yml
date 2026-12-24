@@ -1,0 +1,23 @@
+name: Remove finished run logs
+
+on:
+  workflow_run:
+    workflows:
+      - MR Daily Cash Sales Notification
+      - MR Weekly Online Sales Notification
+    types: [completed]
+
+permissions:
+  actions: write
+
+jobs:
+  remove-logs:
+    name: Remove finished run logs
+    runs-on: ubuntu-latest
+    steps:
+      - name: Remove logs from completed run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          REPOSITORY: ${{ github.repository }}
+        run: gh api --silent --method DELETE "repos/$REPOSITORY/actions/runs/$RUN_ID/logs"
