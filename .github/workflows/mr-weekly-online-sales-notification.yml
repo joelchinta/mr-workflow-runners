@@ -28,6 +28,6 @@ jobs:
 
       - name: Execute
         env:
-          TASK_CONFIG: ${{ secrets.TASK_G_CONFIG }}
+          TASK_CONFIG: ${{ secrets.MR_WEEKLY_ONLINE_SALES_NOTIFICATION_CONFIG }}
           SOURCE_READ_TOKEN: ${{ secrets.SOURCE_READ_TOKEN }}
         run: node runner.js
