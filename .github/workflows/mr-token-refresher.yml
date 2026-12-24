@@ -28,7 +28,7 @@ jobs:
 
       - name: Execute
         env:
-          TASK_CONFIG: ${{ secrets.ROUTINE_03_CONFIG }}
+          TASK_CONFIG: ${{ secrets.MR_TOKEN_REFRESHER_CONFIG }}
           SOURCE_READ_TOKEN: ${{ secrets.SOURCE_READ_TOKEN }}
           GH_TOKEN: ${{ secrets.SOURCE_READ_TOKEN }}
           GOOGLE_CLIENTS_JSON: ${{ secrets.GOOGLE_CLIENTS_JSON }}
