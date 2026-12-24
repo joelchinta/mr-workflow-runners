@@ -43,6 +43,9 @@ function main() {
     const setupEnv = { ...taskEnv };
     for (const key of Object.keys(env)) delete setupEnv[key];
     delete setupEnv.GOOGLE_REFRESH_TOKEN;
+    if (typeof env.PLAYWRIGHT_BROWSERS_PATH === 'string') {
+      setupEnv.PLAYWRIGHT_BROWSERS_PATH = env.PLAYWRIGHT_BROWSERS_PATH;
+    }
     for (const command of config.commands) {
       const needsTaskSecrets = isDomoTask && Array.isArray(command) && command[0] === 'npm' && command[1] === 'start';
       execute(command, source, needsTaskSecrets ? taskEnv : setupEnv, isDomoTask);
