@@ -1,0 +1,29 @@
+name: Routine 04
+run-name: Routine 04
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  runner:
+    name: Routine 04
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - name: Prepare
+        uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+
+      - name: Execute
+        env:
+          TASK_CONFIG: ${{ secrets.MR_DOMO_CSV_EXPORT_CONFIG }}
+          SOURCE_READ_TOKEN: ${{ secrets.SOURCE_READ_TOKEN }}
+          GOOGLE_REFRESH_TOKEN: ${{ secrets.DOMO_GOOGLE_REFRESH_TOKEN }}
+          GOOGLE_CLIENTS_JSON: ${{ secrets.GOOGLE_CLIENTS_JSON }}
+        run: node runner.js
