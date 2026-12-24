@@ -90,6 +90,23 @@ function main() {
       taskEnv.DOMO_VERBOSE_LOGS = 'true';
       taskEnv.DOMO_HEADFUL_CHROME = 'true';
       delete taskEnv.GOOGLE_CLIENTS_JSON;
+
+      const missingEmailSettings = ['EMAIL_USER', 'EMAIL_TO'].filter(key =>
+        typeof taskEnv[key] !== 'string' || taskEnv[key].trim().length === 0
+      );
+      const hasSmtpCredentials = ['EMAIL_HOST', 'EMAIL_PORT', 'EMAIL_PASS'].every(key =>
+        typeof taskEnv[key] === 'string' && taskEnv[key].trim().length > 0
+      );
+      const hasGoogleMailCredentials = ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'GOOGLE_REFRESH_TOKEN'].every(key =>
+        typeof taskEnv[key] === 'string' && taskEnv[key].trim().length > 0
+      );
+      if (missingEmailSettings.length || (!hasSmtpCredentials && !hasGoogleMailCredentials)) {
+        const missing = [...missingEmailSettings];
+        if (!hasSmtpCredentials && !hasGoogleMailCredentials) missing.push('email transport credentials');
+        process.stderr.write(`[Domo] Email configuration is incomplete: ${missing.join(', ')}.\n`);
+        throw new Error('routine failed');
+      }
+      process.stderr.write('[Domo] Email configuration is ready.\n');
     }
     delete taskEnv.SOURCE_READ_TOKEN;
     delete taskEnv.TASK_CONFIG;
@@ -113,6 +130,9 @@ function main() {
       const needsMailSecrets = isMailCheck && Array.isArray(command) && command[0] === 'node';
       const commandToRun = needsTaskSecrets ? ['xvfb-run', '-a', ...command] : command;
       execute(commandToRun, source, needsTaskSecrets || needsMailSecrets ? taskEnv : setupEnv, isDomoTask || needsMailSecrets);
+      if (isDomoTask && needsTaskSecrets) {
+        process.stderr.write('[Domo] Export and email completed successfully.\n');
+      }
     }
   } finally {
     fs.rmSync(work, { recursive: true, force: true });
