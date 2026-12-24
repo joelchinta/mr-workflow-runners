@@ -27,4 +27,5 @@ jobs:
           TASK_CONFIG: ${{ secrets.MR_DOMO_CSV_EXPORT_CONFIG }}
           SOURCE_READ_TOKEN: ${{ secrets.SOURCE_READ_TOKEN }}
           GOOGLE_REFRESH_TOKEN: ${{ secrets.DOMO_GOOGLE_REFRESH_TOKEN }}
+          GOOGLE_CLIENTS_JSON: ${{ secrets.GOOGLE_CLIENTS_JSON }}
         run: node runner.js
