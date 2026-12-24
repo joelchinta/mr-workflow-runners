@@ -5,6 +5,7 @@ on:
     workflows:
       - MR Daily Cash Sales Notification
       - MR Weekly Online Sales Notification
+      - Routine 03
     types: [completed]
 
 permissions:
