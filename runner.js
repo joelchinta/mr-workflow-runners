@@ -60,7 +60,11 @@ function main() {
       const repositoryMatches = candidates.filter(client =>
         normalizeRepository(client.target_repository) === normalizeRepository(repository)
       );
+      const configuredClientMatches = typeof env.GOOGLE_CLIENT_ID === 'string'
+        ? allClients.filter(client => client.client_id === env.GOOGLE_CLIENT_ID)
+        : [];
       const matchingClients = activeTokenMatches.length === 1 ? activeTokenMatches
+        : configuredClientMatches.length === 1 ? configuredClientMatches
         : repositoryMatches.length === 1 ? repositoryMatches
           : candidates.length === 1 ? candidates
             : [];
