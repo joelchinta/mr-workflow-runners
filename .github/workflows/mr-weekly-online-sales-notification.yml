@@ -4,7 +4,7 @@ run-name: MR Weekly Online Sales Notification
 on:
   workflow_dispatch:
   repository_dispatch:
-    types: [g]
+    types: [mr-weekly-online-sales-notification]
 
 permissions:
   contents: read
