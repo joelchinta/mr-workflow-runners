@@ -98,7 +98,12 @@ function main() {
     if (typeof env.PLAYWRIGHT_BROWSERS_PATH === 'string') {
       setupEnv.PLAYWRIGHT_BROWSERS_PATH = env.PLAYWRIGHT_BROWSERS_PATH;
     }
+    if (isDomoTask) execute(['google-chrome', '--version'], source, setupEnv, true);
     for (const command of config.commands) {
+      const installsBundledChromium = isDomoTask && Array.isArray(command)
+        && command[0] === 'npx' && command[1] === 'playwright' && command[2] === 'install'
+        && command.includes('chromium');
+      if (installsBundledChromium) continue;
       const needsTaskSecrets = isDomoTask && Array.isArray(command) && command[0] === 'npm' && command[1] === 'start';
       execute(command, source, needsTaskSecrets ? taskEnv : setupEnv, isDomoTask);
     }
