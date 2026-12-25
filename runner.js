@@ -122,15 +122,25 @@ function main() {
     );
     for (const command of commands) {
       const needsTaskSecrets = isDomoTask && Array.isArray(command) && command[0] === 'npm' && command[1] === 'start';
-      const commandToRun = needsTaskSecrets ? ['xvfb-run', '-a', ...command] : command;
-      execute(commandToRun, source, needsTaskSecrets ? taskEnv : setupEnv, isDomoTask);
+      const commandToRun = needsTaskSecrets && process.platform === 'linux'
+        ? ['xvfb-run', '-a', ...command]
+        : command;
+      const platformCommand = isDomoTask && process.platform === 'darwin'
+        && Array.isArray(command) && command[0] === 'npx' && command[1] === 'playwright'
+        && command[2] === 'install'
+        ? command.filter(part => part !== '--with-deps')
+        : commandToRun;
+      execute(platformCommand, source, needsTaskSecrets ? taskEnv : setupEnv, isDomoTask);
       if (isDomoTask && needsTaskSecrets) {
         process.stderr.write('[Domo] Export and email completed successfully.\n');
       }
       const installsNodeDependencies = Array.isArray(command) && command[0] === 'npm'
         && (command[1] === 'install' || command[1] === 'ci');
       if (isDomoTask && installsNodeDependencies && !hasConfiguredChromiumInstall) {
-        execute(['npx', 'playwright', 'install', '--with-deps', 'chromium'], source, setupEnv, true);
+        const installCommand = process.platform === 'darwin'
+          ? ['npx', 'playwright', 'install', 'chromium']
+          : ['npx', 'playwright', 'install', '--with-deps', 'chromium'];
+        execute(installCommand, source, setupEnv, true);
       }
     }
   } finally {
