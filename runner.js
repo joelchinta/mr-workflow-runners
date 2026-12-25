@@ -5,30 +5,16 @@ const path = require('node:path');
 
 let currentStage = 'configuration';
 
-function log(message) {
-  process.stderr.write(`[runner] ${message}\n`);
-}
-
-function execute(command, cwd, env, stage, streamOutput = false) {
+function execute(command, cwd, env, stage) {
   if (!Array.isArray(command) || command.length === 0 || command.some(part => typeof part !== 'string')) {
     throw new Error('invalid command');
   }
-  log(`${stage}: started`);
   const [program, ...args] = command;
-  const result = spawnSync(program, args, {
-    cwd,
-    env,
-    stdio: streamOutput ? 'inherit' : 'ignore',
-  });
-  if (result.error) {
-    log(`${stage}: could not start (code ${result.error.code || 'unknown'})`);
-    throw new Error('command could not start');
+  const result = spawnSync(program, args, { cwd, env, stdio: 'ignore' });
+  if (result.error || result.status !== 0) {
+    const code = result.error?.code || result.status || 'unknown';
+    throw new Error(`${stage} failed (${code})`);
   }
-  if (result.status !== 0) {
-    log(`${stage}: failed (exit code ${result.status ?? 'unknown'})`);
-    throw new Error('command failed');
-  }
-  log(`${stage}: completed`);
 }
 
 function main() {
@@ -57,8 +43,9 @@ function main() {
     const taskEnv = { ...process.env, ...env };
     delete taskEnv.SOURCE_READ_TOKEN;
     delete taskEnv.TASK_CONFIG;
-    const isEmailNotionTask = config.repository.toLowerCase() === 'joelchinta/emailcsvntn';
-    if (isEmailNotionTask) taskEnv.QUIET_MODE = 'true';
+    if (config.repository.toLowerCase() === 'joelchinta/emailcsvntn') {
+      taskEnv.QUIET_MODE = 'true';
+    }
 
     const setupEnv = { ...taskEnv };
     for (const key of Object.keys(env)) delete setupEnv[key];
@@ -69,8 +56,7 @@ function main() {
     for (let index = 0; index < config.commands.length; index += 1) {
       const isTaskCommand = index === config.commands.length - 1;
       currentStage = isTaskCommand ? 'task execution' : `setup step ${index + 1}`;
-      const commandEnv = isTaskCommand ? taskEnv : setupEnv;
-      execute(config.commands[index], source, commandEnv, currentStage, isEmailNotionTask && isTaskCommand);
+      execute(config.commands[index], source, isTaskCommand ? taskEnv : setupEnv, currentStage);
     }
   } finally {
     fs.rmSync(work, { recursive: true, force: true });
@@ -80,7 +66,6 @@ function main() {
 try {
   main();
 } catch {
-  log(`${currentStage}: failed`);
-  process.stderr.write('Routine failed.\n');
+  process.stderr.write(`Routine failed during ${currentStage}.\n`);
   process.exitCode = 1;
 }
